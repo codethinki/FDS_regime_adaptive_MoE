@@ -30,8 +30,9 @@ The router comes later.
 
 - **Use real ETFs + cash:** SPY, TLT, GLD, DBC, VNQ, BIL
   - *Why:* they react differently to stress, so experts have real alternatives.
-- **Find regimes with an HMM on SPY:** 2 states, 2013-2021 only
-  - *Why:* typed-in regimes only test our own assumptions. A third state has just 58 days of data.
+- **Find regimes with an HMM on SPY:** 2013-2021 only
+  - *Why:* typed-in regimes only test our own assumptions.
+  - *Number of states:* 3 seems doable, but maybe start with 2. Possible issue with 3: the third state had only 58 days of data in a quick test, so its estimates could be noisy.
 - **Estimate everything per regime, not only betas:** also SPX mean, SPX volatility and noise covariance
   - *Why:* most betas barely change between regimes. With betas alone, the best portfolio is the same in both (60 % SPY, 40 % cash).
 - **Score every expert in every regime:** include simple baselines, new simulated data and several seeds
@@ -41,7 +42,7 @@ The router comes later.
 
 ## Evidence
 
-Estimated from real data, 2013-2021:
+Estimated from real data, 2013-2021, with 2 states:
 
 | | Calm | Stress |
 |---|---|---|
