@@ -1,3 +1,9 @@
 [submodule "external/portfolio-allocator"]
 	path = external/portfolio-allocator
 	url = https://github.com/emregulben/portfolio-allocator
+[submodule "FDS_regime_adaptive_MoE"]
+	path = FDS_regime_adaptive_MoE
+	url = https://github.com/codethinki/FDS_regime_adaptive_MoE.git
+[submodule "src/simulator"]
+	path = src/simulator
+	url = https://github.com/stawata/simulator.git
