@@ -1,0 +1,7 @@
+# Routers over the frozen stand-in experts on real data (train 2013-2021, validation 2022-2024).
+# Assets match the expert work (TLT, DBC, VNQ, IXN + BIL), so trained experts can replace the stand-ins.
+[run]
+mode = "routing"
+
+[data]
+assets = ["TLT", "DBC", "VNQ", "IXN"]

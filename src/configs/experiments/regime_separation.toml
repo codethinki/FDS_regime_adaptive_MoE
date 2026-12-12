@@ -1,0 +1,6 @@
+# Regime detectors fit on the training period, judged on training and validation without experts.
+[run]
+mode = "separation"
+
+[data]
+assets = ["TLT", "DBC", "VNQ", "IXN"]

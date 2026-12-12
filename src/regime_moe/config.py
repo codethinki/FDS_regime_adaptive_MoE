@@ -97,6 +97,75 @@ class EvalConfig:
 
 
 @dataclass(frozen=True)
+class RegimeHMMConfig:
+    n_iter: int
+    n_init: int
+    seed: int
+
+
+@dataclass(frozen=True)
+class JumpConfig:
+    penalty: float
+
+
+@dataclass(frozen=True)
+class PolicyConfig:
+    hidden: int
+    epochs: int
+    learning_rate: float
+    l2: float
+    drawdown_penalty: float
+    seeds: list[int]
+
+
+@dataclass(frozen=True)
+class NowcastConfig:
+    c: float
+
+
+@dataclass(frozen=True)
+class FeatureRegimeConfig:
+    features: list[str]
+
+
+@dataclass(frozen=True)
+class HistoryConfig:
+    start: str
+    rates: str
+    vol_index: str
+
+
+@dataclass(frozen=True)
+class BootstrapConfig:
+    block: int
+    reps: int
+    seed: int
+
+
+@dataclass(frozen=True)
+class RoutingConfig:
+    index: str
+    signal_tickers: list[str]
+    n_regimes: int
+    experts: str
+    routers: list[str]
+    plot_routers: list[str]
+    detectors: list[str]
+    walk_forward_years: list[int]
+    forward_days: int
+    sticky_threshold: float
+    risk_aversion: float
+    cost_bps: float
+    hmm: RegimeHMMConfig
+    jump: JumpConfig
+    policy: PolicyConfig
+    nowcast: NowcastConfig
+    feature_regime: FeatureRegimeConfig
+    history: HistoryConfig
+    bootstrap: BootstrapConfig
+
+
+@dataclass(frozen=True)
 class RunConfig:
     mode: str
 
@@ -112,6 +181,7 @@ class Config:
     model: ModelConfig
     train: TrainConfig
     eval: EvalConfig
+    routing: RoutingConfig
 
     def to_dict(self) -> dict[str, Any]:
         return dataclasses.asdict(self)

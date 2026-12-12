@@ -1,0 +1,9 @@
+# Routers over one stand-in expert per asset (100 % TLT, DBC, VNQ, IXN or cash).
+[run]
+mode = "routing"
+
+[data]
+assets = ["TLT", "DBC", "VNQ", "IXN"]
+
+[routing]
+experts = "sleeves"

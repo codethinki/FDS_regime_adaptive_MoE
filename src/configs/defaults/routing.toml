@@ -1,0 +1,56 @@
+# Real-data router and regime-detector studies (run.mode = routing | separation | walkforward).
+# Tradables are data.assets + data.cash; the index and signal tickers are inputs only.
+index = "^GSPC"
+signal_tickers = ["^VIX"]
+n_regimes = 3                    # states of every detector, ordered by index volatility (0 = calmest)
+risk_aversion = 5.0              # -mean + risk_aversion * variance (experts, state -> expert mapping, policies)
+cost_bps = 10.0                  # per unit of turnover, one-way
+sticky_threshold = 0.9           # "_sticky": switch only when another state's probability exceeds this
+
+# stand-in experts: "regime" = one mean-variance portfolio per shared-HMM regime,
+# "sleeves" = one expert per tradable, 100 % in it
+experts = "regime"
+
+# detectors: hmm | hmm_hard | hindsight (not tradable) | jump | jump_soft | jump_features | jump_all
+#   | jump_history | nowcast; "_sticky" adds hysteresis, "@<penalty>" sets the jump penalty
+detectors = ["hmm_sticky", "jump", "nowcast_sticky", "jump_features", "jump_all", "jump_history", "hindsight"]
+walk_forward_years = [2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024]
+forward_days = 21                # horizon of the statistics that judge separation
+
+# routers: equal | best_single | static_mix | policy | policy_hmm | policy_dd, and every detector
+# (its states mapped to experts)
+routers = ["equal", "best_single", "static_mix", "hmm", "hmm_sticky", "jump", "nowcast_sticky", "jump_features",
+           "jump_all", "policy", "policy_dd", "hindsight"]
+plot_routers = ["equal", "best_single", "hmm_sticky", "jump", "jump_all", "policy", "hindsight"]
+
+[hmm]                            # shared Gaussian HMM on daily index returns
+n_iter = 500
+n_init = 10                      # random restarts, best likelihood kept
+seed = 0
+
+[jump]                           # statistical jump model (Shu, Yu & Mulvey 2024)
+penalty = 50.0
+
+[feature_regime]                 # extra jump_features / jump_all inputs, from the signal table
+features = ["log_^VIX", "corr_63_TLT"]
+
+[history]                        # jump_history: index-level features from this date
+start = "1990-01-01"             # includes the 1990s, when bonds moved with stocks
+rates = "^TNX"                   # 10y yield in percent; bond return ~ -8 x yield change
+vol_index = "^VIX"
+
+[nowcast]                        # logistic regression: signals -> shared-HMM hindsight label
+c = 0.1
+
+[policy]                         # learned gate trained on mean-variance after costs
+hidden = 0                       # 0 = linear
+epochs = 500
+learning_rate = 0.01
+l2 = 0.01
+drawdown_penalty = 2.0           # policy_dd: weight of the Ulcer index (RMS drawdown)
+seeds = [0, 1, 2, 3, 4]          # gates of all seeds are averaged
+
+[bootstrap]                      # moving-block bootstrap of Sharpe differences
+block = 21
+reps = 2000
+seed = 0

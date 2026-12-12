@@ -2,8 +2,12 @@
 
 run.mode = "moe":    train the Big MoE for every router x seed and evaluate the portfolios
 run.mode = "router": fit the regime routers only and analyse their regimes
+run.mode = "routing" | "separation" | "walkforward": real-data router and regime-detector studies
+(regime_moe.routing.studies)
 
-    uv run python src/run_experiment.py src/configs/experiments/synthetic_sanity.toml
+    uv run python src/run_experiment.py src/configs/experiments/big_moe_demo.toml
+    uv run python src/run_experiment.py src/configs/experiments/router_study.toml
+    uv run python src/run_experiment.py src/configs/experiments/regime_walkforward.toml
     uv run python src/run_experiment.py src/configs/experiments/router_only.toml
 """
 
@@ -26,6 +30,7 @@ from regime_moe.models import BigMoE, build_experts
 from regime_moe.objectives import build_objective
 from regime_moe.router_analysis import analyze_router
 from regime_moe.routers import build_router
+from regime_moe.routing.studies import STUDIES
 from regime_moe.seeding import set_seed
 from regime_moe.train import train_moe
 
@@ -133,6 +138,13 @@ def run_router(cfg: Config, data: Prepared, out: Path) -> None:
         )
 
 
+def _output_dir(cfg: Config) -> Path:
+    out = RESULTS_DIR / cfg.name / datetime.now().strftime("%Y%m%d-%H%M%S")
+    out.mkdir(parents=True)
+    (out / "config.json").write_text(json.dumps(cfg.to_dict(), indent=2))
+    return out
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("experiment", nargs="?", help="experiment TOML (default: defaults only)")
@@ -140,21 +152,26 @@ def main() -> None:
     args = parser.parse_args()
 
     cfg = load_config(args.experiment)
+    if cfg.run.mode in STUDIES:
+        out = _output_dir(cfg)
+        print(f"{cfg.name} [{cfg.run.mode}]: real data, assets {cfg.data.assets} + {cfg.data.cash}")
+        STUDIES[cfg.run.mode](cfg, out)
+        print(f"\nresults: {out}")
+        return
+
     first = prepare(cfg, market_seeds(cfg)[0])
     n_train, n_eval = len(first.splits["train"]), len(first.splits[cfg.eval.split])
     print(f"{cfg.name} [{cfg.run.mode}]: {cfg.data.source} data, {first.y_all.shape[1]} assets, "
           f"{first.x_all.shape[1]} features, train {n_train} / {cfg.eval.split} {n_eval} periods")
 
-    out = RESULTS_DIR / cfg.name / datetime.now().strftime("%Y%m%d-%H%M%S")
-    out.mkdir(parents=True)
-    (out / "config.json").write_text(json.dumps(cfg.to_dict(), indent=2))
+    out = _output_dir(cfg)
 
     if cfg.run.mode == "moe":
         run_moe(cfg, out, args.device)
     elif cfg.run.mode == "router":
         run_router(cfg, first, out)  # first market path only
     else:
-        raise ValueError(f"unknown run.mode '{cfg.run.mode}', choose 'moe' or 'router'")
+        raise ValueError(f"unknown run.mode '{cfg.run.mode}', choose 'moe', 'router' or one of {sorted(STUDIES)}")
     print(f"\nresults: {out}")
 
 

@@ -1,0 +1,11 @@
+# Regime detectors refit every year on all years before it and judged on that year
+# (2017 .. validation end). No experts; the test period stays locked.
+[run]
+mode = "walkforward"
+
+[data]
+assets = ["TLT", "DBC", "VNQ", "IXN"]
+
+[routing]
+detectors = ["hmm_sticky", "jump", "nowcast_sticky", "jump_features", "jump_features@20", "jump_all",
+             "jump_all@20", "jump_all@100", "jump_history", "hindsight"]

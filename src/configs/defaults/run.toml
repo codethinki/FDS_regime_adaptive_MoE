@@ -1,3 +1,6 @@
-# moe:    train the Big MoE for every router x seed, evaluate portfolios
-# router: fit the regime routers only and analyse their regimes (no MoE training)
+# moe:     train the Big MoE for every router x seed, evaluate portfolios
+# router:  fit the regime routers only and analyse their regimes (no MoE training)
+# routing: compare routers over frozen experts on real data (settings in routing.toml)
+# separation: compare regime detectors without experts (settings in routing.toml)
+# walkforward: the same, refitting every detector each year and testing on the next year
 mode = "moe"
