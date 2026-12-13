@@ -7,8 +7,8 @@ risk_aversion = 5.0              # -mean + risk_aversion * variance (experts, st
 cost_bps = 10.0                  # per unit of turnover, one-way
 sticky_threshold = 0.9           # "_sticky": switch only when another state's probability exceeds this
 
-# stand-in experts: "regime" = one mean-variance portfolio per shared-HMM regime,
-# "sleeves" = one expert per tradable, 100 % in it
+# experts: "trained" = the regime-specialised tree experts ([trained_experts]);
+# stand-ins: "regime" = one mean-variance portfolio per shared-HMM regime, "sleeves" = 100 % in one tradable
 experts = "regime"
 
 # detectors: hmm | hmm_hard | hindsight (not tradable) | jump | jump_soft | jump_features | jump_all
@@ -18,7 +18,7 @@ walk_forward_years = [2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024]
 forward_days = 21                # horizon of the statistics that judge separation
 
 # routers: equal | best_single | static_mix | policy | policy_hmm | policy_dd, and every detector
-# (its states mapped to experts)
+# (its states mapped to experts); native = the trained experts' own hard routing by their rule
 routers = ["equal", "best_single", "static_mix", "hmm", "hmm_sticky", "jump", "nowcast_sticky", "jump_features",
            "jump_all", "policy", "policy_dd", "hindsight"]
 plot_routers = ["equal", "best_single", "hmm_sticky", "jump", "jump_all", "policy", "hindsight"]
@@ -49,6 +49,38 @@ learning_rate = 0.01
 l2 = 0.01
 drawdown_penalty = 2.0           # policy_dd: weight of the Ulcer index (RMS drawdown)
 seeds = [0, 1, 2, 3, 4]          # gates of all seeds are averaged
+
+[trained_experts]                # one tree ensemble per rule regime (bull, bear, high volatility)
+model = "random_forest"          # random_forest | extra_trees | gradient_boosting | hist_gradient_boosting
+lookback = 126                   # window of the rolling features and of the mean-variance targets
+risk_aversion = 2.5              # targets: argmax mu.w - risk_aversion * w'Cw on the trailing window
+max_weight = 0.6                 # per tradable, in the targets and the predicted portfolios
+vol_window = 21                  # rule: high volatility when the index's vol_window-day volatility
+vol_quantile = 0.8               #   exceeds this quantile of its previous quantile_window days,
+quantile_window = 756            #   else bull / bear by the sign of the momentum_window-day return
+momentum_window = 63
+min_rows = 100                   # training days each regime needs
+seed = 42
+
+[bigmoe]                         # run.mode = "bigmoe": policy networks trained jointly through each router
+# single | uniform | learned | any detector (state k -> expert k; K = n_regimes)
+routers = ["single", "uniform", "learned", "hmm_hard", "hmm", "jump_features"]
+# one shared setting for all routers, picked on validation by the mean Sharpe over routers (grid: inputs
+# all / slow, hidden [] / [16], l2 0.01-1, 100 / 300 / 400 epochs, objective, rebalancing 1 / 5 / 21 days,
+# anchoring). Daily rebalancing on all signals overfits (training Sharpe > 5) and turns over daily;
+# without anchoring strong l2 collapses to an arbitrary fixed mix, with it to 1/N.
+inputs = ["log_vol_63", "mom_63", "mom_126", "mom_252", "drawdown_252", "sortino_60", "corr_63_*", "mom_63_*",
+          "avg_corr_63", "log_^VIX"]  # signals the experts and the gate see, glob patterns ([] = all)
+hidden = [16]                    # expert network layers
+gate_hidden = [16]               # learned gate layers
+objective = "utility"            # utility (mean - risk_aversion * variance) | sharpe (of excess over cash)
+rebalance_days = 21              # set weights every n trading days, hold them in between
+anchor_equal = true              # experts start at 1/N and l2 shrinks them back towards it
+epochs = 300                     # full-batch Adam on the training period
+learning_rate = 0.003
+l2 = 0.01
+seeds = [0, 1, 2, 3, 4]          # every router trained once per seed; paths use the seed average
+walkforward_periods = [[2017, 2021], [2022, 2024]]  # bigmoe_walkforward: before / during the tuning years
 
 [bootstrap]                      # moving-block bootstrap of Sharpe differences
 block = 21

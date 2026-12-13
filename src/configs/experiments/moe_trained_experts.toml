@@ -1,0 +1,19 @@
+# The regime-specialised tree experts (src/experts_training) under the best router found so far,
+# on real data: experts and routers fit 2013-2021, judged on validation 2022-2024.
+# Expert family (random forest) and router (jump_features) were both picked on validation.
+# Baselines: "native" is the experts' own hard routing by their bull / bear / high-volatility rule,
+# best_single always holds the expert with the best training utility.
+[run]
+mode = "routing"
+
+[data]
+assets = ["TLT", "DBC", "VNQ", "IXN"]
+warmup_start = "2010-01-01"      # the expert rule needs three years of index volatility
+
+[routing]
+experts = "trained"
+routers = ["jump_features", "equal", "best_single", "native", "jump_all", "policy", "hindsight"]
+plot_routers = ["jump_features", "equal", "best_single", "native", "jump_all"]
+
+[routing.trained_experts]
+model = "random_forest"

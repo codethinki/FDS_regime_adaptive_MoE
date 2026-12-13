@@ -124,15 +124,20 @@ def plot_scorecard(scores: dict[str, pd.DataFrame], title: str, path: Path) -> N
     _save(fig, path)
 
 
-def plot_year_heatmaps(per_year: pd.DataFrame, path: Path) -> None:
-    panels = [("eta2_fwd_vol", "future volatility explained (η²)", "Greens", 0.7),
-              ("eta2_fwd_corr", "future correlations explained (η²)", "Blues", 0.4),
-              ("transfer_error", "correlation error vs fit period (lower = better)", "Reds", 0.4)]
-    order = per_year.detector.unique()
-    fig, axes = plt.subplots(1, len(panels), figsize=(19, 0.5 * len(order) + 2), sharey=True)
-    for ax, (col, title, cmap, hi) in zip(axes, panels):
-        piv = per_year.pivot(index="detector", columns="year", values=col).loc[order].to_numpy(dtype=float)
-        ax.imshow(piv, cmap=cmap, vmin=0, vmax=hi, aspect="auto")
+SEPARATION_YEAR_PANELS = [("eta2_fwd_vol", "future volatility explained (η²)", "Greens", 0.0, 0.7),
+                          ("eta2_fwd_corr", "future correlations explained (η²)", "Blues", 0.0, 0.4),
+                          ("transfer_error", "correlation error vs fit period (lower = better)", "Reds", 0.0, 0.4)]
+
+
+def plot_year_heatmaps(per_year: pd.DataFrame, path: Path, key: str = "detector",
+                       panels: list[tuple] = SEPARATION_YEAR_PANELS) -> None:
+    """One heatmap per (column, title, colormap, low, high) panel: rows ``key``, columns years."""
+    order = per_year[key].unique()
+    fig, axes = plt.subplots(1, len(panels), figsize=(6.3 * len(panels), 0.5 * len(order) + 2), sharey=True,
+                             squeeze=False)
+    for ax, (col, title, cmap, lo, hi) in zip(axes[0], panels):
+        piv = per_year.pivot(index=key, columns="year", values=col).loc[order].to_numpy(dtype=float)
+        ax.imshow(piv, cmap=cmap, vmin=lo, vmax=hi, aspect="auto")
         for (i, j), v in np.ndenumerate(piv):
             ax.text(j, i, "" if np.isnan(v) else f"{v:.2f}", ha="center", va="center", fontsize=8)
         ax.set_xticks(range(piv.shape[1]), sorted(per_year.year.unique()))
@@ -163,7 +168,8 @@ def plot_state_correlations(ctx: Context, states: dict[str, np.ndarray], groups:
     _save(fig, path)
 
 
-def plot_paths(ctx: Context, nets: dict[str, np.ndarray], rows: np.ndarray, title: str, path: Path) -> None:
+def plot_paths(ctx: Context, nets: dict[str, np.ndarray], rows: np.ndarray, title: str, path: Path,
+               split_line: bool = True) -> None:
     """Wealth after costs (log scale, rebased) and drawdown of each router over ``rows``."""
     dates = ctx.dates[rows]
     stress = ctx.regime_probs[rows].argmax(axis=1)
@@ -177,7 +183,7 @@ def plot_paths(ctx: Context, nets: dict[str, np.ndarray], rows: np.ndarray, titl
         wealth = np.cumprod(1 + net[rows])
         ax1.plot(dates, wealth, label=name, **_style(name))
         ax2.plot(dates, wealth / np.maximum.accumulate(wealth) - 1, **_style(name))
-    if "val" in ctx.splits and dates[0] < ctx.dates[ctx.splits["val"][0]]:
+    if split_line and "val" in ctx.splits and dates[0] < ctx.dates[ctx.splits["val"][0]]:
         for ax in (ax1, ax2):
             ax.axvline(ctx.dates[ctx.splits["val"][0]], color="k", lw=1)
     ax1.set_yscale("log")
@@ -189,18 +195,20 @@ def plot_paths(ctx: Context, nets: dict[str, np.ndarray], rows: np.ndarray, titl
     _save(fig, path)
 
 
-def plot_routing(ctx: Context, routes: dict[str, np.ndarray], title: str, path: Path) -> None:
-    """Expert weights over time, one stacked-area panel per router."""
+def plot_routing(ctx: Context, routes: dict[str, np.ndarray], title: str, path: Path,
+                 labels: list[str] | None = None) -> None:
+    """Weights over time (experts by default, or e.g. assets with ``labels``), one stacked-area panel per router."""
+    labels = ctx.expert_names if labels is None else labels
     fig, axes = plt.subplots(len(routes), 1, figsize=(14, 1.5 * len(routes) + 1), sharex=True, squeeze=False)
-    colors = plt.cm.tab10(np.arange(ctx.n_experts))
+    colors = plt.cm.tab10(np.arange(len(labels)))
     for ax, (name, route) in zip(axes[:, 0], routes.items()):
-        ax.stackplot(ctx.dates, route.T, colors=colors, labels=ctx.expert_names, lw=0)
+        ax.stackplot(ctx.dates, route.T, colors=colors, labels=labels, lw=0)
         ax.set_ylim(0, 1)
         ax.set_yticks([])
         ax.set_ylabel(name, rotation=0, ha="right", va="center", fontsize=9)
         if "val" in ctx.splits:
             ax.axvline(ctx.dates[ctx.splits["val"][0]], color="k", lw=1)
-    axes[0, 0].legend(ncol=ctx.n_experts, fontsize=8, loc="lower left", bbox_to_anchor=(0, 1.0), frameon=False)
+    axes[0, 0].legend(ncol=len(labels), fontsize=8, loc="lower left", bbox_to_anchor=(0, 1.0), frameon=False)
     fig.suptitle(title)
     fig.tight_layout()
     _save(fig, path)
@@ -217,5 +225,23 @@ def plot_expert_paths(ctx: Context, rows: np.ndarray, title: str, path: Path) ->
     ax.set_ylabel("wealth (log)")
     ax.set_title(title)
     ax.legend(ncol=ctx.n_experts, fontsize=8, loc="upper left")
+    fig.tight_layout()
+    _save(fig, path)
+
+
+def plot_expert_portfolios(mixes: dict[str, pd.DataFrame], title: str, path: Path) -> None:
+    """Average portfolio of every expert, one panel per router: do the experts specialise?"""
+    fig, axes = plt.subplots(1, len(mixes), figsize=(3.2 * len(mixes), 3.6), sharey=True, squeeze=False)
+    for ax, (name, mix) in zip(axes[0], mixes.items()):
+        left = np.zeros(len(mix))
+        for j, asset in enumerate(mix.columns):
+            ax.barh(mix.index, mix[asset], left=left, color=plt.cm.tab10(j), label=asset)
+            left += mix[asset].to_numpy()
+        ax.set_xlim(0, 1)
+        ax.set_title(name, fontsize=10)
+        ax.invert_yaxis()
+    axes[0, 0].legend(ncol=len(mixes[next(iter(mixes))].columns), fontsize=8, loc="lower left",
+                      bbox_to_anchor=(0, 1.08), frameon=False)
+    fig.suptitle(title, y=1.08)
     fig.tight_layout()
     _save(fig, path)

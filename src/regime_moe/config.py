@@ -136,6 +136,36 @@ class HistoryConfig:
 
 
 @dataclass(frozen=True)
+class TrainedExpertsConfig:
+    model: str
+    lookback: int
+    risk_aversion: float
+    max_weight: float
+    vol_window: int
+    vol_quantile: float
+    quantile_window: int
+    momentum_window: int
+    min_rows: int
+    seed: int
+
+
+@dataclass(frozen=True)
+class BigMoEConfig:
+    routers: list[str]
+    inputs: list[str]
+    hidden: list[int]
+    gate_hidden: list[int]
+    objective: str
+    rebalance_days: int
+    anchor_equal: bool
+    epochs: int
+    learning_rate: float
+    l2: float
+    seeds: list[int]
+    walkforward_periods: list[list[int]]
+
+
+@dataclass(frozen=True)
 class BootstrapConfig:
     block: int
     reps: int
@@ -162,6 +192,8 @@ class RoutingConfig:
     nowcast: NowcastConfig
     feature_regime: FeatureRegimeConfig
     history: HistoryConfig
+    trained_experts: TrainedExpertsConfig
+    bigmoe: BigMoEConfig
     bootstrap: BootstrapConfig
 
 

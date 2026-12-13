@@ -1,0 +1,8 @@
+# Robin's comparison on real data: the Big MoE (each expert a full policy network) trained jointly
+# through each router, train 2013-2021, judged on validation 2022-2024. Uniform vs. explicit regimes
+# (hmm_hard, hmm soft, jump_features) vs. an implicit learned gate; "single" is one network, no MoE.
+[run]
+mode = "bigmoe"
+
+[data]
+assets = ["TLT", "DBC", "VNQ", "IXN"]

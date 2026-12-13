@@ -1,4 +1,4 @@
-"""Stand-in experts until the trained ones are ready: one fixed portfolio per regime.
+"""Mean-variance weights, and the stand-in experts: one fixed portfolio per regime.
 
 Regime k's portfolio is the long-only mean-variance optimum under single-index parameters
 estimated on the training days of regime k: betas to the index, index mean and variance,
@@ -9,8 +9,8 @@ import numpy as np
 from scipy.optimize import minimize
 
 
-def mean_variance_weights(mu: np.ndarray, cov: np.ndarray, risk_aversion: float) -> np.ndarray:
-    """argmax_w mu.w - risk_aversion * w'Cw, w >= 0, sum(w) = 1."""
+def mean_variance_weights(mu: np.ndarray, cov: np.ndarray, risk_aversion: float, max_weight: float = 1.0) -> np.ndarray:
+    """argmax_w mu.w - risk_aversion * w'Cw, 0 <= w <= max_weight, sum(w) = 1."""
     n = len(mu)
 
     def loss(w):
@@ -21,11 +21,11 @@ def mean_variance_weights(mu: np.ndarray, cov: np.ndarray, risk_aversion: float)
 
     best = None
     for w0 in [np.full(n, 1 / n), *np.eye(n)]:
-        res = minimize(loss, w0, jac=grad, method="SLSQP", bounds=[(0, 1)] * n,
+        res = minimize(loss, w0, jac=grad, method="SLSQP", bounds=[(0, max_weight)] * n,
                        constraints={"type": "eq", "fun": lambda w: w.sum() - 1}, options={"maxiter": 500, "ftol": 1e-12})
         if best is None or res.fun < best.fun:
             best = res
-    w = np.clip(best.x, 0, None)
+    w = np.clip(best.x, 0, max_weight)
     return w / w.sum()
 
 
