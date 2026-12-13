@@ -1,0 +1,11 @@
+# The Big MoE comparison, walk-forward: every router retrained each year 2017-2024 on all years before
+# it, with the settings frozen in routing.toml [bigmoe]. Those settings were picked on 2022-2024, so
+# 2017-2021 is the out-of-sample stretch nothing was tuned on.
+[run]
+mode = "bigmoe_walkforward"
+
+[data]
+assets = ["TLT", "DBC", "VNQ", "IXN"]
+
+warmup_start = "2007-01-01"
+train_start = "2008-07-01"

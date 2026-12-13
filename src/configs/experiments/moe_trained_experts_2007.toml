@@ -1,0 +1,16 @@
+# BIL starts May 2007. Allow 274 observations for volatility labels and turbulence.
+[run]
+mode = "routing"
+
+[data]
+assets = ["TLT", "DBC", "VNQ", "IXN"]
+warmup_start = "2007-01-01"
+train_start = "2008-07-01"
+
+[routing]
+experts = "trained"
+routers = ["jump_features", "equal", "best_single", "native", "jump_all", "policy", "hindsight"]
+plot_routers = ["jump_features", "equal", "best_single", "native", "jump_all"]
+
+[routing.trained_experts]
+model = "random_forest"
