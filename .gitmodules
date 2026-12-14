@@ -5,5 +5,5 @@
 	path = FDS_regime_adaptive_MoE
 	url = https://github.com/codethinki/FDS_regime_adaptive_MoE.git
 [submodule "src/simulator"]
-	path = src/simulator
+	path = archive/simulator
 	url = https://github.com/stawata/simulator.git
