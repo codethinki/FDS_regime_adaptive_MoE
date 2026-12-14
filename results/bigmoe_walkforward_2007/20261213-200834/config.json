@@ -1,0 +1,278 @@
+{
+  "name": "bigmoe_walkforward_2007",
+  "run": {
+    "mode": "bigmoe_walkforward"
+  },
+  "data": {
+    "source": "real",
+    "assets": [
+      "TLT",
+      "DBC",
+      "VNQ",
+      "IXN"
+    ],
+    "cash": "BIL",
+    "warmup_start": "2007-01-01",
+    "train_start": "2008-07-01",
+    "train_end": "2021-12-31",
+    "val_start": "2022-01-01",
+    "val_end": "2024-08-31",
+    "test_start": "2024-09-01"
+  },
+  "synthetic": {
+    "n_days": 5000,
+    "seeds": [
+      42
+    ],
+    "train_fraction": 0.7,
+    "noise_feature": false,
+    "transition": [
+      [
+        0.96,
+        0.03,
+        0.01
+      ],
+      [
+        0.03,
+        0.94,
+        0.03
+      ],
+      [
+        0.02,
+        0.04,
+        0.94
+      ]
+    ],
+    "means": [
+      [
+        0.001,
+        0.0005,
+        0.0002,
+        0.0007
+      ],
+      [
+        -0.001,
+        -0.0003,
+        0.0002,
+        -0.0007
+      ],
+      [
+        0.0002,
+        0.001,
+        0.0007,
+        0.0001
+      ]
+    ],
+    "vols": [
+      0.008,
+      0.018,
+      0.011
+    ]
+  },
+  "features": {
+    "window": 6
+  },
+  "router": {
+    "types": [
+      "uniform",
+      "hmm_hard",
+      "hmm_soft",
+      "learned"
+    ],
+    "hmm": {
+      "n_states": 3,
+      "covariance_type": "diag",
+      "n_iter": 200,
+      "seed": 42
+    },
+    "learned": {
+      "hidden": 32
+    }
+  },
+  "model": {
+    "n_experts": 3,
+    "expert": "mlp",
+    "mlp": {
+      "hidden": [
+        64,
+        32
+      ]
+    }
+  },
+  "train": {
+    "objective": "mean_variance",
+    "risk_aversion": 2.0,
+    "epochs": 35,
+    "batch_size": 128,
+    "learning_rate": 0.001,
+    "seeds": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ]
+  },
+  "eval": {
+    "split": "val",
+    "periods_per_year": 252
+  },
+  "routing": {
+    "index": "^GSPC",
+    "signal_tickers": [
+      "^VIX"
+    ],
+    "n_regimes": 3,
+    "experts": "regime",
+    "routers": [
+      "equal",
+      "best_single",
+      "static_mix",
+      "hmm",
+      "hmm_sticky",
+      "jump",
+      "nowcast_sticky",
+      "jump_features",
+      "jump_all",
+      "policy",
+      "policy_dd",
+      "hindsight"
+    ],
+    "plot_routers": [
+      "equal",
+      "best_single",
+      "hmm_sticky",
+      "jump",
+      "jump_all",
+      "policy",
+      "hindsight"
+    ],
+    "detectors": [
+      "hmm_sticky",
+      "jump",
+      "nowcast_sticky",
+      "jump_features",
+      "jump_all",
+      "jump_history",
+      "hindsight"
+    ],
+    "walk_forward_years": [
+      2017,
+      2018,
+      2019,
+      2020,
+      2021,
+      2022,
+      2023,
+      2024
+    ],
+    "forward_days": 21,
+    "sticky_threshold": 0.9,
+    "risk_aversion": 5.0,
+    "cost_bps": 10.0,
+    "hmm": {
+      "n_iter": 500,
+      "n_init": 10,
+      "seed": 0
+    },
+    "jump": {
+      "penalty": 50.0
+    },
+    "policy": {
+      "hidden": 0,
+      "epochs": 500,
+      "learning_rate": 0.01,
+      "l2": 0.01,
+      "drawdown_penalty": 2.0,
+      "seeds": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    "nowcast": {
+      "c": 0.1
+    },
+    "feature_regime": {
+      "features": [
+        "log_^VIX",
+        "corr_63_TLT"
+      ]
+    },
+    "history": {
+      "start": "1990-01-01",
+      "rates": "^TNX",
+      "vol_index": "^VIX"
+    },
+    "trained_experts": {
+      "model": "random_forest",
+      "lookback": 126,
+      "risk_aversion": 2.5,
+      "max_weight": 0.6,
+      "vol_window": 21,
+      "vol_quantile": 0.8,
+      "quantile_window": 756,
+      "momentum_window": 63,
+      "min_rows": 100,
+      "seed": 42
+    },
+    "bigmoe": {
+      "routers": [
+        "single",
+        "uniform",
+        "learned",
+        "hmm_hard",
+        "hmm",
+        "jump_features"
+      ],
+      "inputs": [
+        "log_vol_63",
+        "mom_63",
+        "mom_126",
+        "mom_252",
+        "drawdown_252",
+        "sortino_60",
+        "corr_63_*",
+        "mom_63_*",
+        "avg_corr_63",
+        "log_^VIX"
+      ],
+      "hidden": [
+        16
+      ],
+      "gate_hidden": [
+        16
+      ],
+      "objective": "utility",
+      "rebalance_days": 21,
+      "anchor_equal": true,
+      "epochs": 300,
+      "learning_rate": 0.003,
+      "l2": 0.01,
+      "seeds": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "walkforward_periods": [
+        [
+          2017,
+          2021
+        ],
+        [
+          2022,
+          2024
+        ]
+      ]
+    },
+    "bootstrap": {
+      "block": 21,
+      "reps": 2000,
+      "seed": 0
+    }
+  }
+}
