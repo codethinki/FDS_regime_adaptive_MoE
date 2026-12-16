@@ -65,7 +65,6 @@
   [
     *Regime models* (fit on the S&P 500, causal online)
     - *HMM*: Gaussian hidden Markov model on daily returns
-    - *Jump model* (Shu, Yu & Mulvey 2024): clustering of drawdown and Sortino features with a penalty per switch, so regimes persist
   ],
   [
     *Questions*: 
