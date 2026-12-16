@@ -4,7 +4,7 @@
 #show: kit-slides.with(
   title: [Regime-Adaptive Mixture of Experts],
   subtitle: [Explicit vs. implicit routing for portfolio policies -- intermediate presentation],
-  authors: ("Lukas Thomann", "Santiago"),
+  authors: ("Lukas Thomann", "Santiago Tawata"),
   date: [December 2026],
   institute: [Financial Data Science],
 )
@@ -68,7 +68,9 @@
     - *Jump model* (Shu, Yu & Mulvey 2024): clustering of drawdown and Sortino features with a penalty per switch, so regimes persist
   ],
   [
-    *Question* (Robin): does *explicit* regime modelling route better than *implicit* routing learned from the data?
+    *Questions*: 
+    - Does *explicit* regime modelling route better than *implicit* routing learned from the data?
+    
 
     Baselines: *one network* (no MoE), *uniform* weights, *1/N*.
   ],
