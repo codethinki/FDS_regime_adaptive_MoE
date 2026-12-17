@@ -41,21 +41,24 @@
   columns: (1fr, 1fr),
   gutter: 1.4em,
   [
-    - "Big" architecture of Willi et al. (2024): *every expert is a full policy network*
-    - Expert $pi_k$: signals $->$ long-only weights over TLT, DBC, VNQ, IXN + cash (BIL)
+    *Questions*: 
+    - Can *soft-routed MoE* outperform a single model trained across all regimes?
+    - Does *explicit regime detection* improve routing compared to a *learned gate*?
   ],
   [
+    
     - The router only decides *how much each expert counts*
-    - Same experts, same training for every router: *only the routing differs*
+    - Generate the *optimal portfolio allocations* using  a mixture of experts architecture.
+    - "Big" architecture of Willi(2024): *every expert is a full policy network*
   ],
 )
 
-== Theory: explicit vs. implicit regimes
+== Theory: explicit vs. implicit regimes / ways of routing
 
 #ta.cards(columns: 3)[
-  / Explicit, hard: A regime model labels each day; *all weight on expert $k$* in regime $k$. \ Expert $k$ only learns from regime-$k$ days, so it has to specialise. #ta.fill(explicit)
-  / Explicit, soft: The same regime model, but its *filtered probabilities* $P(s_t | x_(1:t))$ are the weights. \ Uncertain days are mixed. #ta.fill(explicit)
-  / Implicit: A neural *gate* $"softmax"(f(x_t))$, trained with the experts on returns. \ No regime labels; it has to find any structure itself. #ta.fill(implicit)
+  / Explicit, Hard routing: Selects the expert associated with the most likely market regime. #ta.fill(explicit)
+  / Explicit, Soft routing: It combines the predictions of all experts according to their probabilities. #ta.fill(explicit)
+  / Implicit, Learned gate: The gatting network receives financial markets features and learns how to distribute weights among experts. #ta.fill(implicit)
 ]
 
 #v(0.6em)
@@ -67,11 +70,9 @@
     - *HMM*: Gaussian hidden Markov model on daily returns
   ],
   [
-    *Questions*: 
-    - Does *explicit* regime modelling route better than *implicit* routing learned from the data?
-    
+    - *Explicit routing*: The model explicitly identifies the market regime using an HMM. 
 
-    Baselines: *one network* (no MoE), *uniform* weights, *1/N*.
+    - *Implicit routing*: The model does not explicitly identify market regimes. A learned neural gate discovers patterns directly from financial features and assigns weights to the experts.
   ],
 )
 
