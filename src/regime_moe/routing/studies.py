@@ -12,6 +12,8 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import torch
+from joblib import Parallel, delayed
 
 from regime_moe.config import Config
 from regime_moe.routing import plots
@@ -109,7 +111,9 @@ def run_bigmoe_walkforward(cfg: Config, out: Path) -> None:
         year_weights = {"equal_weight": equal_weights(fold), **seed_average(train_routers(fold, fit, cfg))}
         for name, w in year_weights.items():
             weights.setdefault(name, np.full((len(ctx.dates), len(ctx.tradables)), np.nan))[rows] = w[test]
-            per_year.append({"router": name, "year": year, **_metrics(fold, w, test)})
+            fit_metrics = _metrics(fold, w, fit)  # in sample: the period the models were trained on
+            per_year.append({"router": name, "year": year, **_metrics(fold, w, test),
+                             "train_sharpe": fit_metrics["sharpe"], "train_vol": fit_metrics["ann_vol"]})
     per_year = pd.DataFrame(per_year)
     per_year.to_csv(out / "walkforward_years.csv", index=False)
 
@@ -123,6 +127,10 @@ def run_bigmoe_walkforward(cfg: Config, out: Path) -> None:
     for name, w in weights.items():
         nets[name] = np.zeros(len(ctx.dates))
         nets[name][oos] = _backtest_weights(ctx, w[oos], oos)["net"].to_numpy()
+    daily = pd.DataFrame({name: net[oos] for name, net in nets.items()}, index=ctx.dates[oos].rename("date"))
+    daily["index"] = np.append(ctx.index_returns[1:], np.nan)[oos]  # next day, like the nets
+    daily["cash"] = ctx.next_returns[oos, -1]
+    daily.to_csv(out / "walkforward_returns.csv")  # daily returns after costs, for plots without retraining
     pooled = pd.DataFrame([{"router": name, "period": p, **_metrics(ctx, w[oos], rows - oos[0], oos)}
                            for name, w in weights.items() for p, rows in periods.items()])
     pooled.to_csv(out / "walkforward_pooled.csv", index=False)
@@ -141,11 +149,20 @@ def run_bigmoe_walkforward(cfg: Config, out: Path) -> None:
 def train_routers(ctx: Context, train: np.ndarray, cfg: Config) -> dict[str, list[MoERun]]:
     """Every Big MoE router trained once per seed on ``train``."""
     rc = cfg.routing
-    runs = {}
-    for name in rc.bigmoe.routers:
-        route = fixed_route(name, ctx, train, rc)
-        runs[name] = [train_moe(ctx, train, route, rc.n_regimes, rc.bigmoe, seed) for seed in rc.bigmoe.seeds]
+    routes = {name: fixed_route(name, ctx, train, rc) for name in rc.bigmoe.routers}
+    jobs = [(name, seed) for name in routes for seed in rc.bigmoe.seeds]
+    fitted = Parallel(n_jobs=rc.bigmoe.jobs)(
+        delayed(_train_one)(ctx, train, routes[name], rc.n_regimes, rc.bigmoe, seed) for name, seed in jobs)
+    runs = {name: [] for name in routes}
+    for (name, _), run in zip(jobs, fitted):
+        runs[name].append(run)
     return runs
+
+
+def _train_one(ctx: Context, train: np.ndarray, route, n_experts: int, mc, seed: int) -> MoERun:
+    if mc.jobs > 1:
+        torch.set_num_threads(1)  # one core per process
+    return train_moe(ctx, train, route, n_experts, mc, seed)
 
 
 def seed_average(runs: dict[str, list[MoERun]]) -> dict[str, np.ndarray]:

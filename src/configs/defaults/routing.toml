@@ -74,6 +74,7 @@ inputs = ["log_vol_63", "mom_63", "mom_126", "mom_252", "drawdown_252", "sortino
 hidden = [16]                    # expert network layers
 gate_hidden = [16]               # learned gate layers
 objective = "utility"            # utility (mean - risk_aversion * variance) | sharpe (of excess over cash)
+jobs = 1                         # routers x seeds trained in parallel processes
 rebalance_days = 21              # set weights every n trading days, hold them in between
 anchor_equal = true              # experts start at 1/N and l2 shrinks them back towards it
 epochs = 300                     # full-batch Adam on the training period

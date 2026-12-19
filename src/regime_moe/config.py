@@ -156,6 +156,7 @@ class BigMoEConfig:
     hidden: list[int]
     gate_hidden: list[int]
     objective: str
+    jobs: int
     rebalance_days: int
     anchor_equal: bool
     epochs: int

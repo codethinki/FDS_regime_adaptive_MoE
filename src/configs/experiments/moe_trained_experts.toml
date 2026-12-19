@@ -1,4 +1,4 @@
-# The regime-specialised tree experts (src/experts_training) under the best router found so far,
+# The regime-specialised tree experts (archive/experts_training) under the best router found so far,
 # on real data: experts and routers fit 2013-2021, judged on validation 2022-2024.
 # Expert family (random forest) and router (jump_features) were both picked on validation.
 # Baselines: "native" is the experts' own hard routing by their bull / bear / high-volatility rule,

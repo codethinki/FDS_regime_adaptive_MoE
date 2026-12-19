@@ -1,4 +1,4 @@
-"""Regime-specialised experts from src/experts_training, fit on the training period only.
+"""Regime-specialised experts from archive/experts_training, fit on the training period only.
 
 A rule splits the days into bull, bear and high volatility: high volatility when the index's
 vol_window-day volatility exceeds the vol_quantile of its previous quantile_window days, otherwise
