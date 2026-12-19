@@ -76,64 +76,72 @@
   ],
 )
 
-== How we did it
+== Setup
 
-#ta.flowchart(
-  gap: 1.8em,
-  ta.node("data", (0, 0), [Daily data \ 5 ETFs, S&P 500, VIX]),
-  ta.node("sig", right, [Causal signals \ momentum, volatility, \ correlations, drawdown]),
-  ta.node("det", right, [Regime models \ HMM / jump model], fill: explicit),
-  ta.node("train", right, [Train experts + router \ jointly, 5 seeds], fill: kit-green30),
-  ta.node("wf", right, [Walk-forward \ 2017--2024], fill: kit-yellow30),
-  ta.edge("data", "sig", "det", "train", "wf"),
-)
-
-#v(0.4em)
+#align(center)[
+  *Objective:* #h(0.5em)
+  $max space overline(r) - A/2 sigma^2 , quad r_t = w_t^top R_(t+1) - c norm(w_t - w_(t-1))_1 , quad A = 10, space c = 10 "bps"$
+]
+#v(0.3em)
 #grid(
-  columns: (1fr, 1fr),
-  gutter: 1.4em,
+  columns: (1.15fr, 1fr),
+  gutter: 2em,
   [
-    *Training*
-    - Objective: mean $-$ 5 $dot$ variance of daily returns *after 10 bps costs*
-    - Monthly rebalancing; experts *start at 1/N* and learn deviations
-    - One shared setting for all routers, picked on validation
+    *Expert $pi_k$* (3 of them)
+    #align(center, text(size: 0.75em, ta.network(node-radius: 0.45em, gap: (5.5em, 0.3em), max-nodes: 6)[
+      / 16: Inputs
+      / 16: Hidden (ReLU)
+      / 5: Softmax
+    ]))
+    - *Traded:* TLT, DBC, VNQ, IXN, cash (BIL)
+    - *Inputs* (16, e.g.):
+      - S&P 500: momentum, volatility, drawdown
+      - Each ETF: momentum, S&P 500 correlation
+      - Market: VIX, average correlation
   ],
   [
-    *Evaluation without look-ahead*
-    - Each year retrained on *all years before it*, then judged on that year
-    - Test period from Sep 2024 stays locked
-    - Tests check that no weight uses future prices
-  ],
-)
-
-== Results
-
-#grid(
-  columns: (1.1fr, 1fr),
-  gutter: 1.4em,
-  [
-    *Sharpe ratio, 2017 -- Aug 2024* \
-    #text(size: 0.8em)[out of sample, after costs, training from 2008 \
-      #box(fill: explicit, width: 0.8em, height: 0.8em) explicit regimes
-      #h(0.6em) #box(fill: implicit, width: 0.8em, height: 0.8em) learned gate
-      #h(0.6em) #box(fill: kit-green30, width: 0.8em, height: 0.8em) no routing]
-    #ta.bars(item-height: 1.15em, gap: 0.35em)[
-      / Jump model, hard: 0.76 #ta.fill(explicit)
-      / Learned gate: 0.70 #ta.fill(implicit)
-      / 1/N: 0.63 #ta.fill(luma(190))
-      / HMM, soft: 0.61 #ta.fill(explicit)
-      / One network: 0.58
-      / Uniform: 0.55
-      / HMM, hard: 0.52 #ta.fill(explicit)
-    ]
-  ],
-  [
-    - *Jump-model routing is best*, ahead of #box[1/N] (the HMM routers are not)
-    - *But no router beats 1/N significantly*: jump model vs. 1/N wins in 71~% of bootstrap samples
-    - MoE takes *more risk*: 14~% volatility vs. 10~% for #box[1/N]
-    - *More history helps*: starting in 2013 instead of 2008, every router falls below 1/N
+    *Router $g_t$*
+    - *HMM*: 3 states on S&P 500 returns
+      - Soft: state probabilities
+      - Hard: most likely state
+    - *Learned gate*: 16 $->$ 16 $->$ 3, softmax
+    - *Baselines*: one network, uniform, 1/N
   ],
 )
 
+== Results: out of sample, 2017 -- Aug 2024
 
-*Answer so far:* explicit regimes help only with a good regime model, and the edge over 1/N is within noise.
+#image("figures/wealth.svg", width: 100%)
+#v(-0.6em)
+#text(size: 0.65em, fill: luma(40%))[
+  Growth of 1 after costs; each year traded by models trained on all years before it (from 2008); 5 seeds; S&P 500 without dividends
+]
+#v(-0.3em)
+#align(center, text(size: 0.85em, table(
+  columns: 3,
+  stroke: none,
+  inset: (x: 0.8em, y: 0.25em),
+  align: (left, right, right),
+  table.hline(stroke: 0.5pt),
+  table.header([*Paired t-test, daily returns*], [*$Delta$ Sharpe*], [*p*]),
+  table.hline(stroke: 0.3pt),
+  [HMM soft vs. one network], [+0.03], [0.64],
+  [HMM soft vs. HMM hard], [+0.08], [0.65],
+  [Learned gate vs. 1/N], [+0.07], [0.31],
+  table.hline(stroke: 0.5pt),
+)))
+
+== Looking forward
+
+- *Too little data*
+  - More history
+  - Data simulation
+- *Swap out experts* in explicit routing
+  - Lasso
+  - MLP
+  - LSTM
+  - Mixing architectures between experts
+- *Other objectives*
+  - Differential Sharpe ratio (online RL)
+  - Drawdown
+  - Sortino ratio (downside risk only)
